@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>RAG Simulator</title>
+
+<style>
+
+body{
+font-family: 'Segoe UI', sans-serif;
+background:#0f172a;
+color:white;
+margin:0;
+padding:0;
+}
+
+header{
+text-align:center;
+padding:20px;
+font-size:28px;
+font-weight:bold;
+background:#020617;
+border-bottom:1px solid #334155;
+}
+
+.container{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:20px;
+padding:20px;
+}
+
+.card{
+background:#1e293b;
+border-radius:10px;
+padding:20px;
+box-shadow:0 10px 30px rgba(0,0,0,0.4);
+}
+
+textarea{
+width:100%;
+height:120px;
+background:#020617;
+color:white;
+border:1px solid #334155;
+border-radius:8px;
+padding:10px;
+}
+
+input{
+width:100%;
+padding:10px;
+margin-top:10px;
+border-radius:8px;
+border:none;
+background:#020617;
+color:white;
+border:1px solid #334155;
+}
+
+button{
+margin-top:10px;
+padding:10px 15px;
+background:#6366f1;
+border:none;
+color:white;
+border-radius:6px;
+cursor:pointer;
+}
+
+button:hover{
+background:#4f46e5;
+}
+
+.step-title{
+font-weight:bold;
+margin-bottom:10px;
+}
+
+.output{
+background:#020617;
+padding:10px;
+border-radius:8px;
+margin-top:10px;
+max-height:200px;
+overflow:auto;
+font-size:14px;
+}
+
+.chunk{
+background:#334155;
+padding:6px;
+border-radius:6px;
+margin:5px 0;
+}
+
+.vector{
+background:#0ea5e9;
+padding:4px;
+border-radius:4px;
+margin:4px 0;
+font-size:12px;
+}
+
+.retrieved{
+background:#22c55e;
+padding:6px;
+border-radius:6px;
+margin:5px 0;
+}
+
+.prompt{
+background:#9333ea;
+padding:8px;
+border-radius:6px;
+margin-top:8px;
+}
+
+.answer{
+background:#f59e0b;
+padding:10px;
+border-radius:6px;
+margin-top:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+RAG Visual Simulator
+</header>
+
+<div class="container">
+
+<div class="card">
+
+<div class="step-title">1. Enter Document</div>
+
+<textarea id="document">
+Papaya is rich in vitamin C and antioxidants.
+Muskmelon is hydrating and good for digestion.
+Bananas provide potassium and energy.
+</textarea>
+
+<button onclick="chunkDocument()">Chunk Document</button>
+
+<div id="chunks" class="output"></div>
+
+</div>
+
+
+<div class="card">
+
+<div class="step-title">2. Create Embeddings (Simulated)</div>
+
+<button onclick="createEmbeddings()">Generate Embeddings</button>
+
+<div id="vectors" class="output"></div>
+
+</div>
+
+
+
+<div class="card">
+
+<div class="step-title">3. Ask a Question</div>
+
+<input id="question" placeholder="Example: Which fruit helps digestion?">
+
+<button onclick="retrieveChunks()">Retrieve Relevant Chunks</button>
+
+<div id="retrieved" class="output"></div>
+
+</div>
+
+
+
+<div class="card">
+
+<div class="step-title">4. Augmented Prompt Sent to LLM</div>
+
+<button onclick="createPrompt()">Build Prompt</button>
+
+<div id="prompt" class="output"></div>
+
+</div>
+
+
+
+<div class="card">
+
+<div class="step-title">5. LLM Generates Answer</div>
+
+<button onclick="generateAnswer()">Generate Answer</button>
+
+<div id="answer" class="output"></div>
+
+</div>
+
+</div>
+
+
+
+<script>
+
+let chunks=[]
+let vectors=[]
+let retrieved=[]
+
+
+function chunkDocument(){
+
+let text=document.getElementById("document").value
+
+chunks=text.split(".").map(s=>s.trim()).filter(s=>s.length>0)
+
+let output=""
+
+chunks.forEach((c,i)=>{
+output+=`<div class="chunk">Chunk ${i+1}: ${c}</div>`
+})
+
+document.getElementById("chunks").innerHTML=output
+}
+
+
+
+function createEmbeddings(){
+
+vectors=[]
+
+let output=""
+
+chunks.forEach((c,i)=>{
+
+let vec=Array.from({length:5},()=>Math.random().toFixed(2))
+
+vectors.push({chunk:c,vector:vec})
+
+output+=`<div class="vector">Chunk ${i+1} → [${vec.join(", ")}]</div>`
+
+})
+
+document.getElementById("vectors").innerHTML=output
+}
+
+
+
+function retrieveChunks(){
+
+let q=document.getElementById("question").value.toLowerCase()
+
+retrieved=[]
+
+chunks.forEach(c=>{
+if(q.split(" ").some(word=>c.toLowerCase().includes(word))){
+retrieved.push(c)
+}
+})
+
+let output=""
+
+retrieved.forEach(c=>{
+output+=`<div class="retrieved">${c}</div>`
+})
+
+if(output==="") output="No relevant chunks found."
+
+document.getElementById("retrieved").innerHTML=output
+}
+
+
+
+function createPrompt(){
+
+let question=document.getElementById("question").value
+
+let context=retrieved.join(" ")
+
+let prompt=`
+Context:
+${context}
+
+Question:
+${question}
+`
+
+document.getElementById("prompt").innerHTML=`<div class="prompt">${prompt}</div>`
+}
+
+
+
+function generateAnswer(){
+
+let context=retrieved.join(" ")
+
+let question=document.getElementById("question").value
+
+let answer="Based on retrieved knowledge: "+context
+
+if(context==="") answer="LLM has no retrieved context and may hallucinate."
+
+document.getElementById("answer").innerHTML=`<div class="answer">${answer}</div>`
+
+}
+
+</script>
+
+</body>
+</html>
